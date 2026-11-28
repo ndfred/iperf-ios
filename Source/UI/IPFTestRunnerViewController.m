@@ -98,7 +98,6 @@ static int getTestDuration(NSUInteger selectedSegmentIndex)
   if ([hostname length] > 0 && [port unsignedIntegerValue] > 0) {
     [defaults setObject:hostname forKey:@"IPFTestHostname"];
     [defaults setObject:port forKey:@"IPFTestPort"];
-    [defaults synchronize];
   }
 }
 
@@ -122,9 +121,26 @@ static int getTestDuration(NSUInteger selectedSegmentIndex)
                                                                                               type:[self.transmitModeSlider selectedSegmentIndex]];
   IPFTestRunner *testRunner = [[IPFTestRunner alloc] initWithConfiguration:configuration];
   UIApplication *application = [UIApplication sharedApplication];
-  __block UIBackgroundTaskIdentifier backgroundTask = [application beginBackgroundTaskWithExpirationHandler:^{
-    [application endBackgroundTask:backgroundTask];
-    backgroundTask = UIBackgroundTaskInvalid;
+  BOOL idleTimerWasDisabled = application.idleTimerDisabled;
+  __block BOOL finished = NO;
+  __block UIBackgroundTaskIdentifier backgroundTask = UIBackgroundTaskInvalid;
+  // Completion and expiration both run on the main thread.
+  void (^finishBackgroundTask)(void) = ^{
+    if (finished) {
+      return;
+    }
+    finished = YES;
+    application.idleTimerDisabled = idleTimerWasDisabled;
+    if (backgroundTask != UIBackgroundTaskInvalid) {
+      UIBackgroundTaskIdentifier task = backgroundTask;
+      backgroundTask = UIBackgroundTaskInvalid;
+      [application endBackgroundTask:task];
+    }
+  };
+  application.idleTimerDisabled = YES;
+  backgroundTask = [application beginBackgroundTaskWithExpirationHandler:^{
+    [testRunner stopTest];
+    finishBackgroundTask();
   }];
 
   self.testRunner = testRunner;
@@ -178,7 +194,7 @@ static int getTestDuration(NSUInteger selectedSegmentIndex)
       self.progressView.hidden = YES;
       self.testRunner = nil;
       [application setNetworkActivityIndicatorVisible:NO];
-      [application endBackgroundTask:backgroundTask];
+      finishBackgroundTask();
 
       // NSLog(@"Not running");
 

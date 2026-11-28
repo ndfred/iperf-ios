@@ -86,6 +86,10 @@ static void vc_reporter_callback(struct iperf_test *test)
   }
 
   if (iperf_defaults(test) < 0) {
+    // iPerf 3.22.1 frees partially created protocols on failure, but leaves
+    // their list links behind. Clear them before freeing the test itself.
+    SLIST_INIT(&test->protocols);
+    iperf_free_test(test);
     callback(IPFTestRunnerStatusWithErrorState(status, IPFTestRunnerErrorStateCouldntInitializeTest));
     return;
   }
