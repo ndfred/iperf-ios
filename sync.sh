@@ -12,6 +12,9 @@ echo "Checking out $REPO_URL"
 rm -rf "$CHECKOUT_PATH" && mkdir "$CHECKOUT_PATH"
 git clone --quiet --depth 1 --single-branch "$REPO_URL" --branch "$TAG" "$CHECKOUT_PATH"
 
+# Apply upstream bug fixes before copying the vendored sources.
+patch --batch -d "$CHECKOUT_PATH" -p1 < iperf-client-end-cleanup.patch
+
 echo "Configuring the source files for iOS $IOS_DEPLOYMENT_TARGET"
 (
     cd "$CHECKOUT_PATH"

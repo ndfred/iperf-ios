@@ -114,8 +114,23 @@ static int getTestDuration(NSUInteger selectedSegmentIndex)
 
 - (void)startTest
 {
-  IPFTestRunnerConfiguration *configuration = [[IPFTestRunnerConfiguration alloc] initWithHostname:self.addressTextField.text
-                                                                                              port:[self.portTextField.text intValue]
+  NSString *hostname = [self.addressTextField.text stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+  NSString *portText = self.portTextField.text;
+  NSCharacterSet *nonDigits = [[NSCharacterSet characterSetWithCharactersInString:@"0123456789"] invertedSet];
+  if (hostname.length == 0 || [hostname rangeOfCharacterFromSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]].location != NSNotFound ||
+      [hostname cStringUsingEncoding:NSASCIIStringEncoding] == NULL) {
+    [self showAlert:NSLocalizedString(@"Enter a server hostname or IP address", nil)];
+    return;
+  }
+  if (portText.length == 0 || portText.length > 5 ||
+      [portText rangeOfCharacterFromSet:nonDigits].location != NSNotFound ||
+      portText.integerValue < 1 || portText.integerValue > 65535) {
+    [self showAlert:NSLocalizedString(@"Enter a server port between 1 and 65535", nil)];
+    return;
+  }
+  self.addressTextField.text = hostname;
+  IPFTestRunnerConfiguration *configuration = [[IPFTestRunnerConfiguration alloc] initWithHostname:hostname
+                                                                                              port:portText.integerValue
                                                                                           duration:getTestDuration(self.testDurationSlider.selectedSegmentIndex)
                                                                                            streams:[self.streamsSlider selectedSegmentIndex] + 1
                                                                                               type:[self.transmitModeSlider selectedSegmentIndex]];

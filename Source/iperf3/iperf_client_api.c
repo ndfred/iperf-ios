@@ -576,19 +576,21 @@ iperf_client_end(struct iperf_test *test)
     /* show final summary */
     test->reporter_callback(test);
 
+    int result = 0;
     /* Send response only if no error in server */
     if (test->state > 0) {
         if (iperf_set_send_state(test, IPERF_DONE) != 0)
-            return -1;
+            result = -1;
     }
 
     /* Close control socket */
     if (test->ctrl_sck >= 0) {
         // Make sure all control messages are received by the server before the socket is closed
         iperf_sync_close_socket(test->ctrl_sck);
+        test->ctrl_sck = -1;
     }
 
-    return 0;
+    return result;
 }
 
 

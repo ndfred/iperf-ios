@@ -1,5 +1,6 @@
 #import "IPFTestRunner.h"
 #import "IPFTestRunnerConfiguration.h"
+#include <math.h>
 
 #import "iperf_config.h"
 #import "iperf_api.h"
@@ -40,9 +41,7 @@ static IPFTestRunnerErrorState IPFTestRunnerErrorStateFromIPerfError(int error)
 
 static void vc_reporter_callback(struct iperf_test *test)
 {
-  dispatch_async(dispatch_get_main_queue(), ^{
-    [s_currentTestRunner handleStatsCallback:test];
-  });
+  [s_currentTestRunner handleStatsCallback:test];
 }
 
 @implementation IPFTestRunner {
@@ -72,7 +71,7 @@ static void vc_reporter_callback(struct iperf_test *test)
   IPFTestRunnerStatus status;
   struct iperf_test *test = iperf_new_test();
   NSString *streamFilePathTemplate = [NSTemporaryDirectory() stringByAppendingPathComponent:@"iperf3.XXXXXX"];
-  __unsafe_unretained IPFTestRunner *blockSelf = self;
+  IPFTestRunner *blockSelf = self;
 
   NSAssert([[NSThread currentThread] isMainThread], @"Tests need to run on the main thread");
   status.bandwidth = 0.0;
@@ -128,11 +127,14 @@ static void vc_reporter_callback(struct iperf_test *test)
   _callback = callback;
 
   dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INTERACTIVE, 0), ^{
+
     if (configuration.type == IPFTestRunnerConfigurationTypeServer) {
       iperf_run_server(test);
     } else {
       iperf_run_client(test);
     }
+    // Capture the global iPerf error before returning to the UI.
+    int error = i_errno;
 
     dispatch_async(dispatch_get_main_queue(), ^{
       IPFTestRunnerStatus callbackStatus = status;
@@ -143,7 +145,7 @@ static void vc_reporter_callback(struct iperf_test *test)
       blockSelf->_test = NULL;
       callbackStatus.running = NO;
       callbackStatus.progress = 1.0;
-      callbackStatus.errorState = IPFTestRunnerErrorStateFromIPerfError(i_errno);
+      callbackStatus.errorState = IPFTestRunnerErrorStateFromIPerfError(error);
       iperf_free_test(test);
       callback(callbackStatus);
     });
@@ -159,71 +161,32 @@ static void vc_reporter_callback(struct iperf_test *test)
 
 - (void)handleStatsCallback:(struct iperf_test *)test
 {
-  IPFTestRunnerStatus status;
-
-  status.errorState = IPFTestRunnerErrorStateNoError;
-  status.running = YES;
-
-  // See iperf_reporter_callback
-  {
-    extern double timeval_diff(struct timeval * tv0, struct timeval * tv1);
-
-    struct iperf_stream *stream = NULL;
-    struct iperf_interval_results *interval_results = NULL;
-    iperf_size_t bytes = 0;
-    double bandwidth = 0.0;
-    int retransmits = 0;
-    int total_packets = 0, lost_packets = 0;
-    double avg_jitter = 0.0, lost_percent = 0.0;
-
-    SLIST_FOREACH(stream, &test->streams, streams) {
-      interval_results = TAILQ_LAST(&stream->result->interval_results, irlisthead);
-      bytes += interval_results->bytes_transferred;
-
-      if (test->protocol->id == Ptcp) {
-        if (test->mode == SENDER && test->sender_has_retransmits) {
-          retransmits += interval_results->interval_retrans;
-        }
-      } else {
-        total_packets += interval_results->interval_packet_count;
-        lost_packets += interval_results->interval_cnt_error;
-        avg_jitter += interval_results->jitter;
-      }
-    }
-
-    stream = SLIST_FIRST(&test->streams);
-
-    if (stream) {
-      interval_results = TAILQ_LAST(&stream->result->interval_results, irlisthead);
-      bandwidth = (double)bytes / (double)interval_results->interval_duration;
-      avg_jitter /= test->num_streams;
-
-      if (total_packets > 0) {
-        lost_percent = 100.0 * lost_packets / total_packets;
-      } else {
-        lost_percent = 0.0;
-      }
-
-      // NSLog(@"Bandwidth on %d streams: %.2f Mbits/s (retransmits: %d, lost: %.2f%%, jitter: %.0f, interval: %.2fs)", test->num_streams, bandwidth * 8 / 1000000, retransmits, lost_percent, avg_jitter * 1000.0, interval_results->interval_duration);
-      status.bandwidth = bandwidth * 8 / 1000000;
-
-      if (test->timer) {
-        CGFloat test_duration = (CGFloat)test->timer->usecs / SEC_TO_US;
-        CGFloat test_elapsed = 0.0;
-
-        // The timer bumps the duration before calling back, and is always 1 second too late
-        // Remove 1 second to make sure we report accurate progress
-        test_elapsed = test_duration - (test->timer->time.secs - test->stats_timer->time.secs) - 1.0;
-        status.progress = test_elapsed / test_duration;
-        // NSLog(@"Test duration: %.2fs (%d), elapsed: %.2f, progress: %.2f", test_duration, test->duration, test_elapsed, status.progress);
-      } else {
-        status.progress = 1.0;
-      }
-
-      NSAssert([[NSThread currentThread] isMainThread], @"Tests need to run on the main thread");
-      _callback(status);
-    }
+  // Read iPerf-owned intervals and timers on its control thread, before they
+  // can be replaced or destroyed. Only the value snapshot crosses to the UI.
+  IPFTestRunnerStatus status = { .running = YES, .progress = 1.0 };
+  struct iperf_stream *stream;
+  double duration = 0.0;
+  double bytes = 0.0;
+  SLIST_FOREACH(stream, &test->streams, streams) {
+    struct iperf_interval_results *interval = TAILQ_LAST(&stream->result->interval_results, irlisthead);
+    if (!interval || interval->interval_duration <= 0.0) return;
+    if (duration == 0.0) duration = interval->interval_duration;
+    bytes += interval->bytes_transferred;
   }
+  if (duration <= 0.0) return;
+  status.bandwidth = bytes * 8.0 / duration / 1000000.0;
+  if (!isfinite(status.bandwidth)) return;
+
+  if (test->timer && test->stats_timer && test->timer->usecs > 0) {
+    double total = (double)test->timer->usecs / SEC_TO_US;
+    double elapsed = total - (test->timer->time.secs - test->stats_timer->time.secs) - 1.0;
+    status.progress = MAX(0.0, MIN(1.0, elapsed / total));
+  }
+  dispatch_async(dispatch_get_main_queue(), ^{
+    if (self->_callback) {
+      self->_callback(status);
+    }
+  });
 }
 
 @end
