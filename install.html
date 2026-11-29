@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Install iPerf test builds</title>
+<style>
+  :root { color-scheme: light dark; font: 17px/1.5 system-ui, sans-serif; }
+  body { max-width: 40rem; margin: 3rem auto; padding: 0 1rem; }
+  h1 { font-size: 1.8rem; }
+  a { color: light-dark(#005ac1, #80baff); }
+  li { margin: 1rem 0; }
+  button, .install { display: inline-block; padding: .6rem 1rem; border: 1px solid currentColor; border-radius: .5rem; font: inherit; }
+  .install { margin: .4rem .8rem .4rem 0; }
+  small { display: block; }
+</style>
+<h1>Install iPerf test builds</h1>
+<p>Open this page in Safari on your iPhone or iPad. Your device must be registered with the developer and included in the build’s provisioning profile. Older builds may have expired.</p>
+<section id="selected" aria-label="Selected build" hidden></section>
+<h2>Available builds</h2>
+<p id="status" role="status">Loading builds…</p>
+<ul id="releases"></ul>
+<button id="more" hidden>Load more</button>
+<p><a href="https://github.com/ndfred/iperf-ios/releases">View releases on GitHub</a></p>
+<noscript>Enable JavaScript to list and install builds.</noscript>
+<script>
+  const repository = 'https://github.com/ndfred/iperf-ios';
+  const api = 'https://api.github.com/repos/ndfred/iperf-ios/releases';
+  const validTag = tag => /^ota-(?:latest|[0-9a-f]{7,40})$/.test(tag);
+  const status = document.getElementById('status');
+  const more = document.getElementById('more');
+  const list = document.getElementById('releases');
+  let page = 1;
+
+  function links(tag, container) {
+    const install = document.createElement('a');
+    install.className = 'install';
+    install.textContent = 'Install ' + tag;
+    const manifest = `${repository}/releases/download/${encodeURIComponent(tag)}/manifest.plist`;
+    install.href = 'itms-services://?action=download-manifest&url=' + encodeURIComponent(manifest);
+    const details = document.createElement('a');
+    details.textContent = 'Release details';
+    details.href = `${repository}/releases/tag/${encodeURIComponent(tag)}`;
+    container.append(install, details);
+  }
+
+  // Direct release links remain usable even if the GitHub API is unavailable.
+  const tag = new URLSearchParams(location.search).get('tag');
+  if (tag) {
+    const selected = document.getElementById('selected');
+    selected.hidden = false;
+    if (validTag(tag)) links(tag, selected);
+    else selected.textContent = 'Invalid build tag. Choose a build below.';
+  }
+
+  async function load() {
+    more.disabled = true;
+    status.textContent = 'Loading builds…';
+    try {
+      const response = await fetch(`${api}?per_page=100&page=${page}`, {
+        headers: { Accept: 'application/vnd.github+json' }
+      });
+      if (!response.ok) throw new Error('GitHub request failed');
+      const releases = await response.json();
+      for (const release of releases) {
+        if (release.draft || !validTag(release.tag_name)) continue;
+        const uploaded = name => release.assets.some(asset => asset.name === name && asset.state === 'uploaded');
+        if (!uploaded('manifest.plist') || !release.assets.some(asset => /\.ipa$/i.test(asset.name) && asset.state === 'uploaded')) continue;
+        const item = document.createElement('li');
+        const title = document.createElement('strong');
+        title.textContent = release.name || release.tag_name;
+        item.append(title, document.createElement('br'));
+        links(release.tag_name, item);
+        list.append(item);
+      }
+      page += 1;
+      more.hidden = releases.length < 100;
+      more.textContent = 'Load more';
+      status.textContent = list.children.length ? '' : 'No installable builds found yet.';
+    } catch {
+      status.textContent = 'Could not load builds. GitHub may be temporarily unavailable or rate limiting requests. You can still use a release’s direct installation link.';
+      more.hidden = false;
+      more.textContent = 'Try again';
+    } finally {
+      more.disabled = false;
+    }
+  }
+  more.addEventListener('click', load);
+  load();
+</script>
+</html>

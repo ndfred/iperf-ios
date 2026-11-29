@@ -148,8 +148,8 @@ jobs:
         run: |
           TAG="$OTA_TAG"
           BRANCH="${GITHUB_REF_NAME}"
-          INSTALL_LINK="itms-services://?action=download-manifest&url=https%3A%2F%2Fgithub.com%2Fndfred%2Fiperf-ios%2Freleases%2Fdownload%2F${TAG}%2Fmanifest.plist"
-          LATEST_LINK="itms-services://?action=download-manifest&url=https%3A%2F%2Fgithub.com%2Fndfred%2Fiperf-ios%2Freleases%2Fdownload%2Fota-latest%2Fmanifest.plist"
+          INSTALL_LINK="https://ndfred.github.io/iperf-ios/install.html?tag=${TAG}"
+          LATEST_LINK="https://ndfred.github.io/iperf-ios/install.html?tag=ota-latest"
           if ! gh release view "$TAG" >/dev/null 2>&1; then
             gh release create "$TAG" --target "$GITHUB_SHA" --prerelease --title "OTA build $TAG ($BRANCH)" --notes "Branch: $BRANCH
           Commit: ${GITHUB_SHA}
