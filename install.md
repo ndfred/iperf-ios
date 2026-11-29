@@ -1,5 +1,5 @@
 ---
-layout: default
+layout: install
 title: Install iPerf test builds
 ---
 
@@ -9,13 +9,20 @@ title: Install iPerf test builds
   .install { display: inline-block; background: #1f883d; color: white !important; border-radius: 6px; padding: 6px 16px; margin: 8px 12px 0 0; font-weight: 600; }
   .build-date { display: block; color: #59636e; font-size: 14px; }
 </style>
-<h1>Install iPerf test builds</h1>
-<p>Open in Safari on a registered iPhone or iPad. The build must include your device; older builds may have expired.</p>
+
+# Install [iPerf test builds](https://github.com/ndfred/iperf-ios/releases)
+
+Open in Safari on a registered iPhone or iPad. The build must include your device; older builds may have expired.
+
 <section id="selected" aria-label="Selected build" hidden></section>
-<h2>Available builds</h2>
+
+## Available builds
+
 <p id="status" role="status">Loading builds…</p>
 <ul id="releases" class="builds"></ul>
-<p><a href="https://github.com/ndfred/iperf-ios/releases">View all releases on GitHub</a></p>
+
+[View all releases on GitHub](https://github.com/ndfred/iperf-ios/releases)
+
 <noscript>Enable JavaScript to list and install builds.</noscript>
 <script>
   const repository = 'https://github.com/ndfred/iperf-ios';

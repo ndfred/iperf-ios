@@ -108,7 +108,7 @@
 		2BF577A41DCF748600F55EDC /* main.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = main.m; sourceTree = "<group>"; };
 		2BF577A61DCF748600F55EDC /* IPFTestRunnerViewController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = IPFTestRunnerViewController.h; sourceTree = "<group>"; };
 		2BF577A71DCF748600F55EDC /* IPFTestRunnerViewController.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = IPFTestRunnerViewController.m; sourceTree = "<group>"; };
-		91CECD38F49F4CB19A9F88BC /* install.html */ = {isa = PBXFileReference; lastKnownFileType = text.html; path = install.html; sourceTree = "<group>"; };
+		91CECD38F49F4CB19A9F88BC /* install.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = install.md; sourceTree = "<group>"; };
 		9DEBFBEA7DAB479A97265247 /* LICENSE */ = {isa = PBXFileReference; lastKnownFileType = text; path = LICENSE; sourceTree = "<group>"; };
 		B60189E730BC132E007F1756 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
 		B60189E830BC132E007F1756 /* sync.sh */ = {isa = PBXFileReference; lastKnownFileType = text.script.sh; path = sync.sh; sourceTree = "<group>"; };
@@ -135,6 +135,7 @@
 		B6C539A42EAD46E90083C2D9 /* iperf_pthread.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = iperf_pthread.c; sourceTree = "<group>"; };
 		C0D00A9DF0D24483A0629AD4 /* iperf-client-end-cleanup.patch */ = {isa = PBXFileReference; lastKnownFileType = text; path = "iperf-client-end-cleanup.patch"; sourceTree = "<group>"; };
 		D22D64A68B6E421494B62A10 /* ios.yml */ = {isa = PBXFileReference; lastKnownFileType = text.yaml; name = ios.yml; path = .github/workflows/ios.yml; sourceTree = "<group>"; };
+		B732AAABD79C4CC4AF631C60 /* install.html */ = {isa = PBXFileReference; lastKnownFileType = text.html; name = install.html; path = _layouts/install.html; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -189,10 +190,11 @@
 				B60189E730BC132E007F1756 /* README.md */,
 				B60189E830BC132E007F1756 /* sync.sh */,
 				D22D64A68B6E421494B62A10 /* ios.yml */,
-				91CECD38F49F4CB19A9F88BC /* install.html */,
+				91CECD38F49F4CB19A9F88BC /* install.md */,
 				C0D00A9DF0D24483A0629AD4 /* iperf-client-end-cleanup.patch */,
 				9DEBFBEA7DAB479A97265247 /* LICENSE */,
 				B60189E930BC1E51007F1756 /* _config.yml */,
+				B732AAABD79C4CC4AF631C60 /* install.html */,
 			);
 			indentWidth = 2;
 			sourceTree = "<group>";
